@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>多模态融合存储与查询优化系统 — 流程图</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; background: #f8f9fa; margin: 0; padding: 20px 40px; }
+  h1 { text-align: center; color: #333; }
+  h2 { color: #1a73e8; border-bottom: 2px solid #1a73e8; padding-bottom: 6px; margin-top: 48px; }
+  .diagram-box { background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.08); padding: 24px; margin: 16px 0 32px; overflow-x: auto; }
+  .note { color: #666; font-size: 14px; margin-top: -8px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<h1>多模态数据融合存储与查询优化系统 — 架构与流程图</h1>
+
+<!-- ============================================================ -->
+<h2>图1 · 系统整体架构</h2>
+<p class="note">展示 GraphRAG 应用、统一存储系统四大模块与单一数据库实例的关系。</p>
+<div class="diagram-box">
+<pre class="mermaid">
+graph TB
+    subgraph APP["上层 GraphRAG / 多模态 RAG 应用"]
+        Q["混合查询请求<br/>(向量检索 + 标量过滤 + 图扩展)"]
+        R["生成模型上下文组织"]
+    end
+
+    subgraph SYS["融合存储与查询优化系统"]
+        direction TB
+        M1["统一存储管理模块"]
+        M2["图关系多级索引模块"]
+        M3["子图感知聚簇模块"]
+        M4["自适应索引控制模块"]
+    end
+
+    subgraph DB["单一数据库实例"]
+        direction LR
+        T1["键值表<br/>KV Table"]
+        T2["向量表/向量列<br/>Vector Table"]
+        T3["节点表<br/>Node Table"]
+        T4["边表<br/>Edge Table"]
+        T5["邻接索引表<br/>Adj Index Table"]
+        T6["文档状态表<br/>Doc Status Table"]
+    end
+
+    Q -->|"查询请求"| SYS
+    SYS -->|"结果返回"| R
+    M1 <-->|"读写"| DB
+    M2 <-->|"构建/查询"| T5
+    M2 <-->|"缓存/读取"| T3
+    M2 <-->|"回退读取"| T4
+    M3 -->|"排序转写"| T3
+    M4 -->|"索引管理"| DB
+</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2>图2 · 统一表存储结构与跨表关联</h2>
+<p class="note">展示六类存储表（节点表、向量表、边表、邻接索引表、键值表、文档状态表）在单一数据库内的表结构与统一标识关联。</p>
+<div class="diagram-box">
+<pre class="mermaid">
+erDiagram
+    NODE_TABLE {
+        string node_id PK "实体标识（统一主键）"
+        string type "实体类型"
+        string description "实体摘要"
+        int cluster_id "子图簇标识"
+        int degree "节点度数"
+    }
+
+    VECTOR_TABLE {
+        string node_id FK "实体标识（关联节点表）"
+        float[] text_vector "文本嵌入向量"
+        float[] image_vector "图像嵌入向量（可选）"
+        float[] audio_vector "音频嵌入向量（可选）"
+        int dimension "向量维度"
+        string embed_model "嵌入模型标识"
+    }
+
+    EDGE_TABLE {
+        string src_id FK "源节点标识"
+        string dst_id FK "目标节点标识"
+        string relation_type "关系类型"
+        float weight "权重/置信度"
+        string evidence_ref "证据指针"
+    }
+
+    ADJ_INDEX_TABLE {
+        string node_id PK "节点标识"
+        json out_edges "出边邻接列表"
+        json in_edges "入边邻接列表"
+    }
+
+    KV_TABLE {
+        string key PK "内容键（chunk_id / doc_id）"
+        text value "原始内容/摘要/解析结果"
+        int version "版本号"
+    }
+
+    DOC_STATUS_TABLE {
+        string doc_id PK "文档标识"
+        string status "解析/入库状态"
+        int version "版本号"
+        datetime updated_at "更新时间"
+    }
+
+    NODE_TABLE ||--|| VECTOR_TABLE : "node_id"
+    NODE_TABLE ||--o{ EDGE_TABLE : "src_id / dst_id"
+    NODE_TABLE ||--|| ADJ_INDEX_TABLE : "node_id"
+    NODE_TABLE }o--|| KV_TABLE : "node_id → key"
+    KV_TABLE }o--|| DOC_STATUS_TABLE : "doc_id"
+</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2>图3 · 数据入库流程</h2>
+<p class="note">展示多模态数据从原始输入到统一表存储的入库全过程。</p>
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart LR
+    A["多模态原始数据<br/>(文本/图像/音频/视频)"] --> B["解析与分块"]
+    B --> C["实体/关系抽取"]
+    B --> D["嵌入向量生成<br/>(文本/图像/音频 Embedding)"]
+
+    C --> E["写入节点表<br/>(node_id, type, 属性...)"]
+    C --> F["写入边表<br/>(src_id, dst_id, relation...)"]
+    D --> G["写入向量表/向量列"]
+    B --> H["写入键值表<br/>(原始内容/摘要)"]
+    A --> I["写入文档状态表<br/>(doc_id, status, version)"]
+
+    E --> J["触发邻接索引表构建/更新"]
+    E --> K["触发子图聚簇维护"]
+    G --> L["触发自适应索引评估"]
+
+    style A fill:#e3f2fd
+    style J fill:#fff3e0
+    style K fill:#fff3e0
+    style L fill:#fff3e0
+</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2>图4 · 在线查询执行流程（GraphRAG 混合查询）</h2>
+<p class="note">展示"向量检索 → 标量过滤 → 图关系扩展 → 证据回读"的端到端查询链路。</p>
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart TD
+    Q["用户查询"] --> S1
+
+    subgraph STAGE1["阶段1：向量检索 + 标量过滤"]
+        S1["对向量列执行 TopK 相似度检索"]
+        S1 --> S2["应用标量过滤<br/>(类型/时间/来源/权限)"]
+        S2 --> S3["得到候选实体集合<br/>{seed nodes}"]
+    end
+
+    S3 --> STAGE2
+
+    subgraph STAGE2["阶段2：图关系多跳扩展（多级回退）"]
+        direction TB
+        D1{"内存邻接缓存<br/>是否可用？"}
+        D1 -->|"是"| P1["在内存中执行<br/>1~N hop 扩展/剪枝/去重"]
+        D1 -->|"否"| D2{"邻接索引表<br/>是否可用？"}
+        D2 -->|"是"| P2["批量点查邻接索引表<br/>获取 out_edges / in_edges"]
+        D2 -->|"否"| P3["回退：边表扫描/过滤<br/>(where src_id IN ...)"]
+        P1 --> P4["得到扩展节点/边集合<br/>{subgraph nodes, edges}"]
+        P2 --> P4
+        P3 --> P4
+    end
+
+    P4 --> STAGE3
+
+    subgraph STAGE3["阶段3：批量回读与上下文组织"]
+        R1["批量读取节点表<br/>(实体属性/向量)"]
+        R2["批量读取边表<br/>(关系属性/证据)"]
+        R3["批量读取键值表<br/>(原始内容/摘要)"]
+        R1 --> CTX["组织证据上下文"]
+        R2 --> CTX
+        R3 --> CTX
+    end
+
+    CTX --> ANS["输入生成模型 → 返回回答"]
+
+    style Q fill:#e8eaf6
+    style ANS fill:#e8f5e9
+    style D1 fill:#fff8e1
+    style D2 fill:#fff8e1
+</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2>图5 · 图关系多级索引：小图路径 vs 大图路径</h2>
+<p class="note">展示根据图规模自适应选择内存缓存或离线邻接索引表的执行路径。</p>
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart TD
+    START["图关系多级索引模块"] --> CHECK{"评估图规模<br/>E × bytes_per_entry < memory_budget?"}
+
+    CHECK -->|"是：小图"| SM1
+    CHECK -->|"否：大图"| LG1
+
+    subgraph SMALL["小图路径：内存邻接缓存"]
+        SM1["启动/预热阶段<br/>从边表加载邻接数据"]
+        SM1 --> SM2["构建内存邻接索引<br/>node_id → out_neighbors[]<br/>node_id → in_neighbors[]"]
+        SM2 --> SM3["查询阶段<br/>内存中完成扩展/剪枝/去重"]
+        SM3 --> SM4["输出目标节点/边 ID 集合"]
+        SM4 --> SM5["批量 take 读取<br/>Node / Edge Table"]
+    end
+
+    subgraph LARGE["大图路径：离线邻接索引表"]
+        LG1["离线构建邻接索引表<br/>每节点一行：out_edges[] + in_edges[]"]
+        LG1 --> LG2["持久化存储邻接索引表<br/>(派生加速结构)"]
+        LG2 --> LG3["查询阶段<br/>批量点查 (take by node_id)"]
+        LG3 --> LG4["输出目标节点/边 ID 集合"]
+        LG4 --> LG5["批量 take 读取<br/>Node / Edge Table"]
+    end
+
+    SM5 --> RESULT["返回扩展结果"]
+    LG5 --> RESULT
+
+    style CHECK fill:#fff3e0
+    style SMALL fill:#e3f2fd,stroke:#1a73e8
+    style LARGE fill:#fce4ec,stroke:#c62828
+</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2>图6 · 子图感知聚簇（排序转写）</h2>
+<p class="note">展示通过社区发现 → 分配 cluster_id → 排序 → 转写的物理聚簇过程。</p>
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart LR
+    subgraph BEFORE["聚簇前：节点表物理布局"]
+        direction TB
+        B1["Fragment 1<br/>node_A (cluster=2)<br/>node_B (cluster=1)<br/>node_C (cluster=3)"]
+        B2["Fragment 2<br/>node_D (cluster=1)<br/>node_E (cluster=2)<br/>node_F (cluster=3)"]
+        B3["Fragment 3<br/>node_G (cluster=1)<br/>node_H (cluster=3)<br/>node_I (cluster=2)"]
+    end
+
+    BEFORE --> PROCESS
+
+    subgraph PROCESS["聚簇过程"]
+        direction TB
+        P1["1. 子图感知算法<br/>(社区发现/图划分)"]
+        P2["2. 为每个节点分配<br/>cluster_id"]
+        P3["3. 按 cluster_id<br/>对数据行排序"]
+        P4["4. 批量转写至<br/>新物理布局"]
+        P1 --> P2 --> P3 --> P4
+    end
+
+    PROCESS --> AFTER
+
+    subgraph AFTER["聚簇后：节点表物理布局"]
+        direction TB
+        A1["Fragment 1<br/>node_B (cluster=1)<br/>node_D (cluster=1)<br/>node_G (cluster=1)"]
+        A2["Fragment 2<br/>node_A (cluster=2)<br/>node_E (cluster=2)<br/>node_I (cluster=2)"]
+        A3["Fragment 3<br/>node_C (cluster=3)<br/>node_F (cluster=3)<br/>node_H (cluster=3)"]
+    end
+
+    style BEFORE fill:#ffebee
+    style AFTER fill:#e8f5e9
+    style PROCESS fill:#fff8e1
+</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2>图7 · 自适应索引构建闭环</h2>
+<p class="note">展示"观测 → 决策 → 执行 → 验证"的自适应索引与压缩管理流程。</p>
+<div class="diagram-box">
+<pre class="mermaid">
+flowchart TD
+    subgraph OBSERVE["① 观测"]
+        O1["查询日志采集<br/>· 向量列 QPS<br/>· 过滤列频率/选择性<br/>· hop 分布/热点节点"]
+        O2["表统计信息<br/>· 列基数/分布<br/>· fragment 碎片化<br/>· 索引命中率"]
+    end
+
+    subgraph DECIDE["② 决策"]
+        D1["向量列：QPS > T_vec？<br/>→ 构建 ANN"]
+        D2["标量列：高频 + 低基数？<br/>→ 位图/字典索引"]
+        D3["更新频繁？<br/>→ 延迟/周期重建"]
+        D4["低收益？<br/>→ 降级/不构建"]
+    end
+
+    subgraph EXECUTE["③ 执行"]
+        E1["后台构建/重建索引"]
+        E2["重写列/压缩"]
+        E3["重建邻接索引表"]
+        E4["重聚簇（排序转写）"]
+    end
+
+    subgraph VERIFY["④ 验证"]
+        V1["对比变更前后<br/>· P50/P95/P99 延迟<br/>· QPS 吞吐<br/>· 索引大小/构建耗时<br/>· TopK 召回(若量化)"]
+        V2{"收益达标？"}
+        V2 -->|"是"| V3["保留策略"]
+        V2 -->|"否"| V4["回滚/降级"]
+    end
+
+    OBSERVE --> DECIDE
+    DECIDE --> EXECUTE
+    EXECUTE --> VERIFY
+    V3 --> OBSERVE
+    V4 --> OBSERVE
+
+    style OBSERVE fill:#e3f2fd
+    style DECIDE fill:#fff3e0
+    style EXECUTE fill:#f3e5f5
+    style VERIFY fill:#e8f5e9
+</pre>
+</div>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', useMaxWidth: true },
+    er: { useMaxWidth: true }
+  });
+</script>
+
+</body>
+</html>

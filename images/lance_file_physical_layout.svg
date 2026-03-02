@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="1300" viewBox="0 0 520 1300">
+  <defs>
+    <style>
+      .bg { fill: #f3f3f3; }
+      .box { fill: #ffffff; stroke: #d0d0d0; stroke-width: 1.2; rx: 10; }
+      .text { font-family: Arial, Helvetica, sans-serif; fill: #222; font-size: 18px; }
+      .sub { font-family: Arial, Helvetica, sans-serif; fill: #444; font-size: 15px; }
+      .arrow { stroke: #9a9a9a; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+    </style>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#9a9a9a" />
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="520" height="1300" />
+
+  <!-- Layout: x=60, w=400, center x=260 -->
+
+  <!-- Box 1 -->
+  <rect class="box" x="60" y="40" width="400" height="90" />
+  <text class="text" x="260" y="94" text-anchor="middle">File Start</text>
+
+  <path class="arrow" d="M 260 135 L 260 175" />
+
+  <!-- Box 2 -->
+  <rect class="box" x="60" y="180" width="400" height="125" />
+  <text class="text" x="260" y="222" text-anchor="middle">Data Pages Section</text>
+  <text class="sub" x="260" y="252" text-anchor="middle">(column data, encoded,</text>
+  <text class="sub" x="260" y="274" text-anchor="middle">aligned to 64 bytes)</text>
+
+  <path class="arrow" d="M 260 310 L 260 355" />
+
+  <!-- Box 3 -->
+  <rect class="box" x="60" y="365" width="400" height="135" />
+  <text class="text" x="260" y="408" text-anchor="middle">Global Buffers Section</text>
+  <text class="sub" x="260" y="438" text-anchor="middle">(schema protobuf, user</text>
+  <text class="sub" x="260" y="460" text-anchor="middle">buffers)</text>
+
+  <path class="arrow" d="M 260 505 L 260 550" />
+
+  <!-- Box 4 -->
+  <rect class="box" x="60" y="560" width="400" height="145" />
+  <text class="text" x="260" y="603" text-anchor="middle">Column Metadata Section</text>
+  <text class="sub" x="260" y="633" text-anchor="middle">(per-column page offsets</text>
+  <text class="sub" x="260" y="655" text-anchor="middle">+ encodings)</text>
+
+  <path class="arrow" d="M 260 710 L 260 755" />
+
+  <!-- Box 5 -->
+  <rect class="box" x="60" y="765" width="400" height="115" />
+  <text class="text" x="260" y="812" text-anchor="middle">Column Metadata</text>
+  <text class="text" x="260" y="838" text-anchor="middle">Offsets Table (CMO)</text>
+
+  <path class="arrow" d="M 260 885 L 260 930" />
+
+  <!-- Box 6 -->
+  <rect class="box" x="60" y="940" width="400" height="115" />
+  <text class="text" x="260" y="987" text-anchor="middle">Global Buffer Offsets</text>
+  <text class="text" x="260" y="1013" text-anchor="middle">Table (GBO)</text>
+
+  <path class="arrow" d="M 260 1060 L 260 1105" />
+
+  <!-- Box 7 -->
+  <rect class="box" x="60" y="1115" width="400" height="135" />
+  <text class="text" x="260" y="1160" text-anchor="middle">Footer (24 bytes: magic</text>
+  <text class="text" x="260" y="1186" text-anchor="middle">+ version + CMO pos +</text>
+  <text class="text" x="260" y="1212" text-anchor="middle">GBO pos)</text>
+</svg>

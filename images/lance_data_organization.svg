@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="980" height="260" viewBox="0 0 980 260">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#666" />
+    </marker>
+    <style>
+      .box { fill: #fff; stroke: #bbb; stroke-width: 1; rx: 6; }
+      .title { font-family: Arial, Helvetica, sans-serif; font-size: 14px; fill: #222; }
+      .sub { font-family: Arial, Helvetica, sans-serif; font-size: 12px; fill: #333; }
+      .arrow { stroke: #666; stroke-width: 1.2; fill: none; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <!-- Top row -->
+  <rect class="box" x="410" y="18" width="160" height="38" />
+  <text class="title" x="490" y="42" text-anchor="middle">Dataset (URI)</text>
+
+  <rect class="box" x="165" y="88" width="180" height="38" />
+  <text class="title" x="255" y="112" text-anchor="middle">Manifest (_versions/)</text>
+
+  <rect class="box" x="410" y="88" width="160" height="38" />
+  <text class="title" x="490" y="112" text-anchor="middle">Fragment 0</text>
+
+  <rect class="box" x="650" y="88" width="160" height="38" />
+  <text class="title" x="730" y="112" text-anchor="middle">Fragment 1</text>
+
+  <!-- Bottom row -->
+  <rect class="box" x="70" y="170" width="270" height="60" />
+  <text class="title" x="205" y="196" text-anchor="middle">DataFile (data/abc.lance)</text>
+  <text class="sub" x="205" y="216" text-anchor="middle">fields: [0, 1]</text>
+
+  <rect class="box" x="360" y="170" width="240" height="60" />
+  <text class="title" x="480" y="196" text-anchor="middle">DataFile (data/def.lance)</text>
+  <text class="sub" x="480" y="216" text-anchor="middle">fields: [2]</text>
+
+  <rect class="box" x="610" y="170" width="200" height="60" />
+  <text class="title" x="710" y="196" text-anchor="middle">DeletionFile</text>
+  <text class="sub" x="710" y="216" text-anchor="middle">(optional)</text>
+
+  <rect class="box" x="780" y="170" width="190" height="60" />
+  <text class="title" x="875" y="196" text-anchor="middle">DataFile (data/ghi.lance)</text>
+  <text class="sub" x="875" y="216" text-anchor="middle">fields: [0, 1, 2]</text>
+
+  <!-- Arrows from Dataset -->
+  <path class="arrow" d="M 450 56 C 420 70, 330 72, 255 88" />
+  <path class="arrow" d="M 490 56 L 490 88" />
+  <path class="arrow" d="M 530 56 C 560 70, 660 72, 730 88" />
+
+  <!-- Arrows to leaf nodes -->
+  <path class="arrow" d="M 255 126 L 205 170" />
+  <path class="arrow" d="M 490 126 L 480 170" />
+  <path class="arrow" d="M 490 126 C 560 142, 650 146, 710 170" />
+  <path class="arrow" d="M 730 126 L 875 170" />
+</svg>

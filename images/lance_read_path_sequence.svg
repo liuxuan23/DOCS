@@ -1,0 +1,189 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="720" viewBox="0 0 1500 720">
+  <defs>
+    <style>
+      .title { font-family: Arial, Helvetica, sans-serif; font-size: 16px; fill: #222; font-weight: 600; }
+      .label { font-family: Arial, Helvetica, sans-serif; font-size: 12px; fill: #222; }
+      .small { font-family: Arial, Helvetica, sans-serif; font-size: 11px; fill: #333; }
+      .box { fill: #fff; stroke: #bbb; stroke-width: 1; rx: 6; }
+      .lifeline { stroke: #c7c7c7; stroke-width: 1; stroke-dasharray: 4 4; }
+      .arrow { stroke: #555; stroke-width: 1.2; fill: none; marker-end: url(#arrowhead); }
+      .arrowBack { stroke: #777; stroke-width: 1.2; fill: none; marker-end: url(#arrowhead); stroke-dasharray: 4 3; }
+      .frame { fill: #fafafa; stroke: #d0d0d0; stroke-width: 1; rx: 8; }
+      .frameTitle { font-family: Arial, Helvetica, sans-serif; font-size: 12px; fill: #111; font-weight: 600; }
+      .note { fill: #fff; stroke: #ddd; stroke-width: 1; rx: 6; }
+    </style>
+    <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#555" />
+    </marker>
+  </defs>
+
+  <text class="title" x="30" y="32">Lance 读路径时序图（概览：scan vs take）</text>
+
+  <!-- Participants -->
+  <!-- Layout constants -->
+  <!-- x positions: 70, 210, 360, 510, 660, 810, 960, 1110, 1260, 1410 -->
+
+  <g id="participants">
+    <g>
+      <rect class="box" x="30" y="55" width="90" height="44" />
+      <text class="label" x="75" y="82" text-anchor="middle">User</text>
+      <line class="lifeline" x1="75" y1="100" x2="75" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="140" y="55" width="140" height="44" />
+      <text class="label" x="210" y="74" text-anchor="middle">Python API</text>
+      <text class="small" x="210" y="91" text-anchor="middle">Dataset/Scanner</text>
+      <line class="lifeline" x1="210" y1="100" x2="210" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="300" y="55" width="120" height="44" />
+      <text class="label" x="360" y="74" text-anchor="middle">Rust Scanner</text>
+      <text class="small" x="360" y="91" text-anchor="middle">build_plan()</text>
+      <line class="lifeline" x1="360" y1="100" x2="360" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="440" y="55" width="140" height="44" />
+      <text class="label" x="510" y="74" text-anchor="middle">DataFusion</text>
+      <text class="small" x="510" y="91" text-anchor="middle">ExecutionPlan</text>
+      <line class="lifeline" x1="510" y1="100" x2="510" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="600" y="55" width="120" height="44" />
+      <text class="label" x="660" y="74" text-anchor="middle">Exec Node</text>
+      <text class="small" x="660" y="91" text-anchor="middle">Scan/Take</text>
+      <line class="lifeline" x1="660" y1="100" x2="660" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="740" y="55" width="140" height="44" />
+      <text class="label" x="810" y="74" text-anchor="middle">FileFragment</text>
+      <text class="small" x="810" y="91" text-anchor="middle">GenericReader</text>
+      <line class="lifeline" x1="810" y1="100" x2="810" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="900" y="55" width="120" height="44" />
+      <text class="label" x="960" y="74" text-anchor="middle">FileReader</text>
+      <text class="small" x="960" y="91" text-anchor="middle">lance-file</text>
+      <line class="lifeline" x1="960" y1="100" x2="960" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="1040" y="55" width="140" height="44" />
+      <text class="label" x="1110" y="74" text-anchor="middle">I/O Scheduler</text>
+      <text class="small" x="1110" y="91" text-anchor="middle">schedule+decode</text>
+      <line class="lifeline" x1="1110" y1="100" x2="1110" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="1200" y="55" width="120" height="44" />
+      <text class="label" x="1260" y="74" text-anchor="middle">ObjectStore</text>
+      <text class="small" x="1260" y="91" text-anchor="middle">Local/S3</text>
+      <line class="lifeline" x1="1260" y1="100" x2="1260" y2="690" />
+    </g>
+    <g>
+      <rect class="box" x="1340" y="55" width="130" height="44" />
+      <text class="label" x="1405" y="74" text-anchor="middle">Decoders</text>
+      <text class="small" x="1405" y="91" text-anchor="middle">lance-encoding</text>
+      <line class="lifeline" x1="1405" y1="100" x2="1405" y2="690" />
+    </g>
+  </g>
+
+  <!-- Common prefix interactions -->
+  <g id="common">
+    <path class="arrow" d="M 75 130 L 210 130" />
+    <text class="small" x="142" y="123" text-anchor="middle">dataset.scanner(...)</text>
+
+    <path class="arrow" d="M 210 155 L 360 155" />
+    <text class="small" x="285" y="148" text-anchor="middle">FFI: build scanner</text>
+
+    <path class="arrow" d="M 75 180 L 210 180" />
+    <text class="small" x="142" y="173" text-anchor="middle">to_batches()/to_table()</text>
+
+    <path class="arrow" d="M 210 205 L 360 205" />
+    <text class="small" x="285" y="198" text-anchor="middle">try_into_stream()</text>
+
+    <path class="arrow" d="M 360 230 L 360 230" />
+    <rect class="note" x="310" y="215" width="100" height="26" />
+    <text class="small" x="360" y="232" text-anchor="middle">build_plan()</text>
+
+    <path class="arrow" d="M 360 260 L 510 260" />
+    <text class="small" x="435" y="253" text-anchor="middle">ExecutionPlan tree</text>
+  </g>
+
+  <!-- Alt frame: Scan-based -->
+  <rect class="frame" x="20" y="285" width="1460" height="210" />
+  <text class="frameTitle" x="40" y="307">Scan-based（Full scan / Projection / 部分 Filter）</text>
+
+  <g id="scan">
+    <path class="arrow" d="M 510 330 L 660 330" />
+    <text class="small" x="585" y="323" text-anchor="middle">execute()</text>
+
+    <path class="arrow" d="M 660 355 L 810 355" />
+    <text class="small" x="735" y="348" text-anchor="middle">open fragments + DataFiles</text>
+
+    <path class="arrow" d="M 810 380 L 960 380" />
+    <text class="small" x="885" y="373" text-anchor="middle">open .lance w/ projection</text>
+
+    <path class="arrow" d="M 960 405 L 1110 405" />
+    <text class="small" x="1035" y="398" text-anchor="middle">read_all_metadata()</text>
+
+    <path class="arrow" d="M 1110 430 L 1260 430" />
+    <text class="small" x="1185" y="423" text-anchor="middle">tail/footer + CMO/GBO</text>
+
+    <path class="arrowBack" d="M 1260 455 L 1110 455" />
+    <text class="small" x="1185" y="448" text-anchor="middle">bytes</text>
+
+    <path class="arrow" d="M 1110 480 L 1405 480" />
+    <text class="small" x="1258" y="473" text-anchor="middle">decode metadata + schema</text>
+
+    <path class="arrow" d="M 660 505 L 960 505" />
+    <text class="small" x="810" y="498" text-anchor="middle">read_tasks(read_range/all)</text>
+
+    <path class="arrow" d="M 960 530 L 1110 530" />
+    <text class="small" x="1035" y="523" text-anchor="middle">schedule_and_decode(pages)</text>
+
+    <path class="arrow" d="M 1110 555 L 1260 555" />
+    <text class="small" x="1185" y="548" text-anchor="middle">range reads for page buffers</text>
+
+    <path class="arrowBack" d="M 1260 580 L 1110 580" />
+    <text class="small" x="1185" y="573" text-anchor="middle">encoded pages</text>
+
+    <path class="arrow" d="M 1110 605 L 1405 605" />
+    <text class="small" x="1258" y="598" text-anchor="middle">decode pages (per-page encoding)</text>
+
+    <path class="arrowBack" d="M 1405 630 L 210 630" />
+    <text class="small" x="808" y="623" text-anchor="middle">RecordBatch stream</text>
+
+    <path class="arrowBack" d="M 210 655 L 75 655" />
+    <text class="small" x="142" y="648" text-anchor="middle">batches / table</text>
+  </g>
+
+  <!-- Alt frame: Take-based -->
+  <rect class="frame" x="20" y="510" width="1460" height="190" opacity="0" />
+
+  <rect class="frame" x="20" y="500" width="1460" height="190" />
+  <text class="frameTitle" x="40" y="522">Index-prefilter + Take（Vector/FTS/Scalar）或 dataset.take(...)</text>
+
+  <g id="take">
+    <path class="arrow" d="M 510 545 L 660 545" />
+    <text class="small" x="585" y="538" text-anchor="middle">execute()</text>
+
+    <rect class="note" x="600" y="552" width="120" height="26" />
+    <text class="small" x="660" y="570" text-anchor="middle">produce _rowaddr</text>
+
+    <path class="arrow" d="M 660 590 L 810 590" />
+    <text class="small" x="735" y="583" text-anchor="middle">group by fragment_id</text>
+
+    <path class="arrow" d="M 810 615 L 960 615" />
+    <text class="small" x="885" y="608" text-anchor="middle">take_rows / read_range</text>
+
+    <path class="arrow" d="M 960 640 L 1110 640" />
+    <text class="small" x="1035" y="633" text-anchor="middle">schedule_and_decode(hit pages)</text>
+
+    <path class="arrow" d="M 1110 665 L 1260 665" />
+    <text class="small" x="1185" y="658" text-anchor="middle">range reads</text>
+
+    <path class="arrowBack" d="M 1260 690 L 1110 690" />
+    <text class="small" x="1185" y="683" text-anchor="middle">bytes</text>
+  </g>
+
+  <!-- Footer note -->
+  <text class="small" x="30" y="710">注：图中省略了 deletion vectors / RowIdSequence(_rowid→_rowaddr) 等细节；核心是“计划→按列按页调度 I/O→解码→输出 RecordBatch”。</text>
+</svg>
