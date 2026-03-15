@@ -232,5 +232,53 @@ Lance 采用分层架构，核心为 Rust 实现，并通过 FFI 提供 Python/J
 
 之后就可以根据 projection / filter / row range，仅调度需要的列、需要的 pages（I/O 可能是 page 粒度，也可能合并相邻 page 做 range read），实现按需读取与解码。
 
+## 对 Lance 版本管理与事务的理解
+
+1. **版本与 Manifest 的关系**  
+	对于 Lance Dataset，每次成功写入都会生成一个新的 version。一个 version 本质上对应一个 manifest 快照，manifest 中记录了 schema、fragment 列表、索引信息、版本相关元数据等。
+
+2. **类 Git 的版本管理**  
+	Lance 的版本管理类似 Git：每次变更记录一个新版本，可以创建 branch 分支用于同步开发，可以创建 tag 作为指向 version 的稳定引用，可以 checkout 到历史版本。
+
+3. **一次写事务的基本流程**  
+	- **读取当前版本**：拿到当前 dataset 的最新 manifest。  
+	- **准备变更**：写入数据、创建索引等操作，生成新的物理文件（fragment / .lance / 索引文件），但此时这些文件对外不可见。  
+	- **封装 Transaction**：系统将这次操作封装成一次 Transaction，描述基于哪个版本、做了什么变更、产生了哪些新文件、以及需要如何更新 manifest。  
+	- **冲突检测**：提交之前检查当前最新版本是否还是事务开始时的版本，如果不是则说明有其他 writer 已先行提交。  
+	- **原子提交**：生成新的 manifest，将当前版本指针切换到最新 manifest。  
+	- **新版本生效**：提交成功后，新版本才对后续读者可见。
+
+4. **Branch 的浅层复制 / 写时复制机制**  
+	创建 branch 时，系统并不会立即复制整个数据集，而是生成一个新的 manifest，其中记录对原数据集的引用。这意味着新分支是立即可用的（无需等待数据复制），只有在分支数据实际变更时，才写入新的片段（fragment）。
+
+5. **对 Lance Blob 设计的理解**  
+
+	### 总体定位
+	Lance Blob 区别于两种常见方式：
+
+	- 把二进制对象当普通列值直接存入 Parquet / Arrow 的 `binary` 或 `large_binary` 列。
+	- 表中只保存对象存储 URI 的外链方式。
+
+	Lance Blob 的核心思路是：**逻辑上把二进制对象当作数据库字段统一管理，物理上再做分层外置存储。**  
+	这样既保留了统一的 schema 和 API，又避免大对象直接膨胀主表文件。
+
+	### 从治理视角看三种方式
+	- **普通列存方式**：一致性最直观，因为 blob 本体和表数据天然绑定；但在重写、复制、版本切换时，blob 也需要一起大规模搬动。
+	- **URI 外链方式**：表只存对象引用，一致性保障更多依赖上层系统；对象被删除、权限变化或路径失效时，表本身未必能同步感知。
+	- **Lance Blob 方式**：小型二进制对象可以直接内联到表内，较大的对象则通过外置 blob 文件或 `external` URI 管理；无论哪种物理承载方式，对上层都统一暴露为 Lance 的 blob 对象，生命周期也能更自然地与数据集版本体系关联。
+
+	### `blob v1` 与 `blob v2`
+	- **`blob v1`**：表中保存 `{position, size}` 描述符；实际二进制数据仍保存在 `.lance` 数据文件体系中，但位于一块独立于普通列数据流的 blob 区域，因此不会走常规列编码、压缩、分页等路径。
+	- **`blob v2`**：表中保存 `{kind, position, size, blob_id, uri}` 等描述符；写入时会根据对象大小和来源自动选择不同的物理布局：
+	  - 小于 `64KB` 走 `inline`
+	  - `64KB ~ 4MB` 走 `packed`
+	  - 大于等于 `4MB` 走 `dedicated`
+	  - 显式 URI 走 `external`
+
+	### `blob v2` 的四种物理布局
+	- **`inline`**：小对象直接内联在表内，避免为小对象引入额外的文件管理成本。
+	- **`packed`**：中等大小对象写入 `.blob sidecar` 文件，多个 blob payload 顺序拼接到同一个 `.blob` 文件中。
+	- **`dedicated`**：大对象单独写入 `.blob` 文件，一个 blob 对应一个物理文件。
+	- **`external`**：不托管对象本体，只记录外部 URI，将 Lance 作为统一的元数据与访问入口。
 
 
